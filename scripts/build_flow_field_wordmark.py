@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Build assets/flow-field.svg from the upstream flow-field template paths."""
+"""Build the flow-field wordmark SVGs from the upstream flow-field template paths.
+
+Writes assets/flow-field.svg (light text for dark pages) and
+assets/flow-field-light.svg (dark text for light pages).
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SVG_OUT = ROOT / "assets" / "flow-field.svg"
+SVG_LIGHT_OUT = ROOT / "assets" / "flow-field-light.svg"
+DARK_PAGE_TEXT_FILL = "#f0f2f8"
+LIGHT_PAGE_TEXT_FILL = "#1a2a3a"
+WORDMARK_FILL_PATTERN = re.compile(
+    r'(<g id="ff-wordmark">\s*<text\b[^>]*?\bfill=")[^"]+(")', re.DOTALL
+)
 ORIGINAL_URL = (
     "https://raw.githubusercontent.com/beydemirfurkan/awesome-github-profile/"
     "main/assets/generative/flow-field.svg"
@@ -130,9 +140,6 @@ fill="black" filter="url(#ff-text-expand)">{TEXT}</text>
 @media (prefers-reduced-motion: reduce) {{
   #ff-streamlines [data-flow-overlay] {{ display: none; }}
 }}
-@media (prefers-color-scheme: light) {{
-  #ff-wordmark text {{ fill: #1a2a3a; }}
-}}
 ]]></style>
 </defs>
 <g id="ff-streamlines" mask="url(#ff-stream-mask)">
@@ -141,11 +148,25 @@ fill="black" filter="url(#ff-text-expand)">{TEXT}</text>
 <g id="ff-wordmark">
 <text x="600" y="{TEXT_Y}" text-anchor="middle" dominant-baseline="middle"
 font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="{FONT_SIZE}" font-weight="600"
-fill="#f0f2f8">{TEXT}</text>
+fill="{DARK_PAGE_TEXT_FILL}">{TEXT}</text>
 </g>
 <rect x="0.5" y="0.5" width="1199" height="419" fill="none" stroke="#ffffff" stroke-width="1"/>
 </svg>
 '''
+
+
+def with_wordmark_fill(svg: str, fill: str) -> str:
+    themed, count = WORDMARK_FILL_PATTERN.subn(rf"\g<1>{fill}\g<2>", svg)
+    if count != 1:
+        raise SystemExit("Could not find the wordmark fill")
+    return themed
+
+
+def write_theme_variants(svg: str) -> None:
+    if "prefers-color-scheme" in svg:
+        raise SystemExit("Wordmark SVGs must use fixed fills, not prefers-color-scheme")
+    SVG_OUT.write_text(with_wordmark_fill(svg, DARK_PAGE_TEXT_FILL))
+    SVG_LIGHT_OUT.write_text(with_wordmark_fill(svg, LIGHT_PAGE_TEXT_FILL))
 
 
 def main() -> None:
@@ -155,8 +176,8 @@ def main() -> None:
     if path_count < 500:
         raise SystemExit(f"Expected ~520 paths, found {path_count}")
     svg = build_svg(stream)
-    SVG_OUT.write_text(svg)
-    print(f"Wrote {SVG_OUT} ({len(svg)} bytes, {path_count} paths)")
+    write_theme_variants(svg)
+    print(f"Wrote {SVG_OUT} and {SVG_LIGHT_OUT} ({len(svg)} bytes, {path_count} paths)")
 
 
 if __name__ == "__main__":

@@ -15,9 +15,6 @@
 @media (prefers-reduced-motion: reduce) {
   #ff-streamlines animate { display: none; }
 }
-@media (prefers-color-scheme: light) {
-  #ff-wordmark text { fill: #1a2a3a; }
-}
 ]]></style>
 </defs>
 <g id="ff-streamlines" mask="url(#ff-stream-mask)">

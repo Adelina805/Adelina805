@@ -13,6 +13,8 @@ import random
 import re
 from pathlib import Path
 
+from build_flow_field_wordmark import SVG_LIGHT_OUT, write_theme_variants
+
 ROOT = Path(__file__).resolve().parents[1]
 SVG_PATH = ROOT / "assets" / "flow-field.svg"
 
@@ -262,7 +264,7 @@ def main() -> None:
         new_svg,
         count=1,
     )
-    SVG_PATH.write_text(new_svg)
+    write_theme_variants(new_svg)
 
     # Stats
     part = new_stream
@@ -271,7 +273,7 @@ def main() -> None:
     for d in paths:
         ys.extend(float(b) for a, b in re.findall(r"[ML]([\d.]+)\s+([\d.]+)", d))
     lower = sum(1 for d in paths if max_y_of_d(d) > 300)
-    print(f"Wrote {SVG_PATH}")
+    print(f"Wrote {SVG_PATH} and {SVG_LIGHT_OUT}")
     print(f"paths total={len(paths)} kept_upper={len(kept)} regenerated={len(paths)-len(kept)}")
     print(f"paths with max_y>300: {lower}")
     print(f"y range {min(ys):.1f}-{max(ys):.1f}")
